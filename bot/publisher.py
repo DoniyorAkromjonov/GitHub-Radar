@@ -4,6 +4,7 @@ import logging
 from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
+from aiogram.types import FSInputFile
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +32,16 @@ class Publisher:
     async def publish(self, text: str) -> int:
         result = await self.bot.send_message(chat_id=self.target, text=text, disable_web_page_preview=False)
         log.info("Published Telegram message %s", result.message_id)
+        return result.message_id
+
+    async def publish_photo(self, image_path, caption: str) -> int:
+        result = await self.bot.send_photo(
+            chat_id=self.target,
+            photo=FSInputFile(str(image_path)),
+            caption=caption,
+            disable_notification=False,
+        )
+        log.info("Published Telegram poster %s", result.message_id)
         return result.message_id
 
     async def close(self):

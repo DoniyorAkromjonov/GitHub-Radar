@@ -1,5 +1,6 @@
 """Fetch and persist recent items from configured RSS and Atom feeds."""
 import asyncio
+import html
 import json
 import logging
 import re
@@ -60,6 +61,22 @@ def _link(element: ET.Element) -> str:
     return ""
 
 
+def _image_url(element: ET.Element) -> str | None:
+    for child in element.iter():
+        if _local_name(child.tag) not in {"content", "thumbnail", "enclosure"}:
+            continue
+        url = child.attrib.get("url") or child.attrib.get("href")
+        mime = child.attrib.get("type", "")
+        if url and (not mime or mime.startswith("image/")) and url.startswith(("https://", "http://")):
+            return url
+    # Some RSS descriptions include a literal <img src="..."> fragment.
+    markup = html.unescape(ET.tostring(element, encoding="unicode"))
+    match = re.search(r"<img\b[^>]*\bsrc=[\"']([^\"']+)[\"']", markup, re.I)
+    if match and match.group(1).startswith(("https://", "http://")):
+        return match.group(1)
+    return None
+
+
 class RSSParser:
     def __init__(self, config_path: Path, max_items_per_feed: int = 1):
         self.config_path = config_path
@@ -101,7 +118,7 @@ class RSSParser:
                         article = {
                             "url": urldefrag(link)[0], "title": title[:500],
                             "summary": summary[:5000], "source": feed["name"],
-                            "published_at": published[:100],
+                            "published_at": published[:100], "image_url": _image_url(item),
                         }
                         if db.add_rss_article(article):
                             added += 1

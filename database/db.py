@@ -34,10 +34,13 @@ class Database:
         CREATE TABLE IF NOT EXISTS rss_articles (
           id INTEGER PRIMARY KEY, article_url TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
           summary TEXT, source_name TEXT NOT NULL, published_at TEXT, discovered_at TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'new'
+          image_url TEXT, status TEXT NOT NULL DEFAULT 'new'
         );
         CREATE INDEX IF NOT EXISTS idx_posts_published_at ON published_posts(published_at);
         """)
+        rss_columns = {row[1] for row in self.conn.execute("PRAGMA table_info(rss_articles)")}
+        if "image_url" not in rss_columns:
+            self.conn.execute("ALTER TABLE rss_articles ADD COLUMN image_url TEXT")
         self.conn.commit()
 
     def close(self) -> None:
@@ -90,20 +93,26 @@ class Database:
 
     def add_rss_article(self, article: dict[str, Any]) -> bool:
         cur = self._db().execute(
-            "INSERT OR IGNORE INTO rss_articles(article_url,title,summary,source_name,published_at,discovered_at) "
-            "VALUES(?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO rss_articles(article_url,title,summary,source_name,published_at,discovered_at,image_url) "
+            "VALUES(?,?,?,?,?,?,?)",
             (article["url"], article["title"], article.get("summary", ""), article["source"],
-             article.get("published_at", ""), datetime.now(timezone.utc).isoformat()),
+             article.get("published_at", ""), datetime.now(timezone.utc).isoformat(), article.get("image_url")),
         )
+        if cur.rowcount == 0 and article.get("image_url"):
+            self._db().execute(
+                "UPDATE rss_articles SET image_url=COALESCE(image_url, ?) WHERE article_url=?",
+                (article["image_url"], article["url"]),
+            )
         self._db().commit()
         return cur.rowcount > 0
 
     def pending_rss_articles(self, limit: int = 30) -> list[dict[str, Any]]:
         rows = self._db().execute(
-            "SELECT article_url,title,summary,source_name,published_at FROM rss_articles "
+            "SELECT article_url,title,summary,source_name,published_at,image_url FROM rss_articles "
             "WHERE status='new' ORDER BY COALESCE(published_at,discovered_at) DESC LIMIT ?", (limit,)
         ).fetchall()
-        return [{"url": row[0], "title": row[1], "summary": row[2], "source": row[3], "published_at": row[4]} for row in rows]
+        return [{"url": row[0], "title": row[1], "summary": row[2], "source": row[3],
+                 "published_at": row[4], "image_url": row[5]} for row in rows]
 
     def publish_rss_article(self, url: str) -> None:
         self._db().execute("UPDATE rss_articles SET status='published' WHERE article_url=?", (url,))
