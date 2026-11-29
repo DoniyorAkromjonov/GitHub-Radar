@@ -75,7 +75,8 @@ class GitHubParser:
         return {"url": item["html_url"].rstrip("/"), "name": item["full_name"], "owner": item["owner"]["login"],
                 "owner_avatar_url": item.get("owner", {}).get("avatar_url"),
                 "description": item.get("description") or "", "stars": item.get("stargazers_count", 0),
-                "forks": item.get("forks_count", 0), "language": item.get("language") or "",
+                "forks": item.get("forks_count", 0), "open_issues_count": item.get("open_issues_count"),
+                "language": item.get("language") or "",
                 "created_at": item.get("created_at", ""), "updated_at": item.get("updated_at", ""),
                 "topics": item.get("topics", []), "readme": ""}
 

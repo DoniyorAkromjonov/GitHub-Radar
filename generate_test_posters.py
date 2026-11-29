@@ -16,7 +16,8 @@ REPOSITORY = {
     "language": "",
     "created_at": "2015-06-01T02:33:17Z",
     "topics": ["self-hosted", "privacy", "free-software", "cloud", "awesome-list"],
-    "poster_note": "A practical directory for people who want to run web services on infrastructure they control.",
+    "poster_subtitle": "Каталог свободных сервисов для собственного сервера",
+    "poster_summary": "Список свободных сетевых сервисов и веб-приложений, которые можно разместить на собственных серверах.",
 }
 
 NEWS = {

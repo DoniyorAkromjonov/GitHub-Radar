@@ -33,11 +33,13 @@ class Analyzer:
         return result
 
     async def generate_post(self, repo: dict, context: list[dict] | None = None) -> str:
-        system = """Напиши оригинальный короткий Telegram-пост на русском о GitHub-проекте. Используй только факты из JSON, ничего не выдумывай. Стиль современный, лаконичный, без рекламных обещаний и однообразного вступления. Включи заголовок, что делает проект, подтвержденные интересные возможности/детали и кому пригодится. Не добавляй ссылку, звёзды, даты или просмотры: код добавит проверенные данные внизу поста. Telegram HTML parse mode: разрешены только <b> и <i>, без Markdown. Не добавляй неподтвержденные числа. Верни JSON с единственным полем post."""
+        system = """Напиши оригинальный Telegram-пост на русском о GitHub-проекте. Используй только подтверждённые факты из JSON, ничего не выдумывай. Сделай текст ясным и конкретным: короткий выразительный заголовок, затем что именно делает проект, 2–3 важные возможности и кому он полезен. Избегай общих фраз, повторов, рекламного тона и длинного вступления. Не добавляй ссылку, звёзды, даты или просмотры — код добавит проверенные данные отдельно. Telegram HTML: разрешены только <b> и <i>, без Markdown. Верни JSON с полями: post (полный текст публикации), banner_subtitle (одна точная короткая фраза по-русски, до 90 символов), banner_description (конкретное описание по-русски, до 220 символов, удобно читаемое на постере). Не добавляй неподтверждённых чисел."""
         result = await self._complete(system, {"repository": repo, "verified_source_context": context or []})
         post = str(result.get("post", "")).strip()
         if not post:
             raise ValueError("AI returned an empty Telegram post")
+        repo["poster_subtitle"] = str(result.get("banner_subtitle", "")).strip()
+        repo["poster_summary"] = str(result.get("banner_description", "")).strip()
 
         # Keep the repository URL and metadata deterministic: they must appear
         # even if the model omits them or returns a vague placeholder.
